@@ -27,3 +27,14 @@
 | **Medium** | A burst of 4625s (>10) for a single account from one source in a short window. | Possible brute force. Correlate with a subsequent 4624 from the same source. This is a common "successful brute force" indicator. |
 | **High** | A 4740 (lockout) following a spike in 4625s, *or* a Type 10 (RDP) logon from an unusual source IP. | The lockout confirms the attack worked. An unusual RDP logon is a prime lateral movement signal. |
 | **High** | A 4624 (Type 3 or 10) from a workstation to a server, using a privileged account, at an unusual time. | This pattern frequently indicates lateral movement and credential misuse. |
+
+
+## 4. Baseline Generation Commands
+
+| Action | Command | Generates |
+|---|---|---|
+| Network logon from Linux | `smbclient -U labvictim%'<password>' //<WIN_IP>/IPC$ -c 'exit'` | 4624 Type 3 on the Windows target, source = attacker IP |
+| Network logon from Windows | `net use \\<WIN_IP>\C$ /user:labvictim` | Same as above |
+
+The `smbclient` variant is preferred because it originates from ATTACK-01,
+which matches the eventual SOC-001 simulation source. 
