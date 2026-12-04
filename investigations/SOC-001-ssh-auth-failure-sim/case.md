@@ -8,12 +8,12 @@
 | **Title** | Repeated authentication failures followed by successful lab login |
 | **Date opened (UTC)** | 2026-10-31 |
 | **Date closed (UTC)** | |
-| **Analyst** | <your name> |
-| **Phase** | Phase 1 — Foundation |
+| **Analyst** | EssoToni |
+| **Phase** | Phase 1 : Foundation |
 | **Status** | Planned |
 | **Severity** | Low (lab simulation) |
 | **Verdict** | (pending) |
-| **Related cases** | — |
+| **Related cases** | - |
 
 ## 1. Alert / Trigger
 
@@ -26,15 +26,32 @@
 
 ## 2. Hypothesis
 
-- **Hypothesis:** Repeated failed authentications from a single lab source
-  followed by a successful authentication for the same account will produce a
-  detectable Wazuh alert and a reconstructable timeline across endpoint and
-  SIEM telemetry.
-- **What would confirm it:** ≥ N failed auth events from ATTACK-01, a subsequent
-  successful auth for the same account, both visible in endpoint logs and in
-  Wazuh Discover, within the same UTC window.
-- **What would refute it:** Failures not visible in Wazuh, successful login not
-  linked to the same source, or no alert produced.
+- **Hypothesis:** Eight failed SMB authentication attempts from ATTACK-01
+  (192.168.56.40) against `labvictim` on WIN-ENDPOINT-01 within approximately
+  30 seconds will produce a visible burst of Event ID 4625 events on the
+  endpoint and will trigger at least one Wazuh authentication-failure rule
+  within 60 seconds of the first attempt.
+
+- **What would confirm it:**
+  - 8 x 4625 events visible in the endpoint Security log with the correct
+    source and account.
+  - The corresponding events visible in Wazuh Discover within 60 seconds.
+  - At least one Wazuh rule fired with a description mentioning repeated or
+    multiple logon failures or wrong credentials.
+
+- **What would refute it:**
+  - Fewer than 8 events visible on the endpoint (some attempts lost before
+    logging).
+  - Events not visible in Wazuh despite being present on the endpoint
+    (telemetry pipeline issue).
+  - No Wazuh rule fired despite the events being present (detection gap,
+    not a telemetry gap).
+  - Events arrived in Wazuh but with incorrect source attribution (agent
+    timestamping or parsing issue).
+
+- **Lockout safety:** The Windows lockout threshold was checked before the
+  test and is 10. 8 attempts were issued, which is
+  below the threshold. No lockout is expected.
 
 ## 3. Scope and safety
 
