@@ -1,0 +1,16 @@
+=== Attempt 1 at 2026-12-04T10:10:41Z ===
+session setup failed: NT_STATUS_LOGON_FAILURE
+=== Attempt 2 at 2026-12-04T10:10:43Z ===
+session setup failed: NT_STATUS_LOGON_FAILURE
+=== Attempt 3 at 2026-12-04T10:10:45Z ===
+session setup failed: NT_STATUS_LOGON_FAILURE
+=== Attempt 4 at 2026-12-04T10:10:48Z ===
+session setup failed: NT_STATUS_LOGON_FAILURE
+=== Attempt 5 at 2026-12-04T10:10:49Z ===
+session setup failed: NT_STATUS_LOGON_FAILURE
+=== Attempt 6 at 2026-12-04T10:10:51Z ===
+session setup failed: NT_STATUS_LOGON_FAILURE
+=== Attempt 7 at 2026-12-04T10:10:53Z ===
+session setup failed: NT_STATUS_LOGON_FAILURE
+=== Attempt 8 at 2026-12-04T10:10:55Z ===
+session setup failed: NT_STATUS_LOGON_FAILURE

@@ -1,9 +1,9 @@
 evidence_id,case_id,captured_utc,artifact_type,description,file_path,collected_by,linked_alert,linked_timeline_entry,sanitized
-EV-01,SOC-001,2026-11-24T00:00Z,screenshot,4625 count on endpoint before simulation,evidence/screenshots/SOC-001_EV-01_2026-11-24T0000Z_before-4625-count.png,self,none,TL-00,yes
-EV-02,SOC-001,2026-11-24T00:00Z,screenshot,4625 count in Wazuh before simulation,evidence/screenshots/SOC-001_EV-02_2026-11-24T0000Z_before-wazuh-count.png,self,none,TL-00,yes
-EV-03,SOC-001,2026-11-24T00:00Z,screenshot,4625 burst visible in Event Viewer,evidence/screenshots/SOC-001_EV-03_2026-11-24T0000Z_endpoint-4625-burst.png,self,none,TL-01,yes
-EV-04,SOC-001,2026-11-24T00:00Z,screenshot,4625 burst visible in Wazuh Discover,evidence/screenshots/SOC-001_EV-04_2026-11-24T0000Z_wazuh-4625-burst.png,self,wazuh-rule-<id>,TL-02,yes
-EV-05,SOC-001,2026-11-24T00:00Z,csv,Full export of 4625 events from Event Viewer,evidence/exports/SOC-001_EV-05_2026-11-24T0000Z_4625-burst.csv,self,none,TL-01,yes
-EV-06,SOC-001,2026-11-24T00:00Z,xml,Raw XML of one 4625 event,evidence/exports/SOC-001_EV-06_2026-11-24T0000Z_4625-sample.xml,self,none,TL-01,yes
-EV-07,SOC-001,2026-11-24T00:00Z,json,Wazuh alert JSON for one matched event,evidence/exports/SOC-001_EV-07_2026-11-24T0000Z_wazuh-alert.json,self,wazuh-rule-<id>,TL-02,yes
-EV-08,SOC-001,2026-11-24T00:00Z,log,Source-side smbclient output from ATTACK-01,evidence/logs/SOC-001_EV-08_2026-11-24T0000Z_attack-01-smbclient-output.txt,self,none,TL-00,yes
+EV-01,SOC-001,2026-12-04T00:00Z,screenshot,4625 count on endpoint before simulation,evidence/screenshots/SOC-001_EV-01_2026-12-04T0000Z_before-4625-count.png,self,none,TL-00,yes
+EV-02,SOC-001,2026-12-04T00:00Z,screenshot,4625 count in Wazuh before simulation,evidence/screenshots/SOC-001_EV-02_2026-12-04T0000Z_before-wazuh-count.png,self,none,TL-00,yes
+EV-03,SOC-001,2026-12-04T00:00Z,screenshot,4625 burst visible in Event Viewer,evidence/screenshots/SOC-001_EV-03_2026-12-04T0000Z_endpoint-4625-burst.png,self,none,TL-01,yes
+EV-04,SOC-001,2026-12-04T00:00Z,screenshot,4625 burst visible in Wazuh Discover,evidence/screenshots/SOC-001_EV-04_2026-12-04T0000Z_wazuh-4625-burst.png,self,wazuh-rule-<id>,TL-02,yes
+EV-05,SOC-001,2026-12-04T00:00Z,csv,Full export of 4625 events from Event Viewer,evidence/exports/SOC-001_EV-05_2026-12-04T0000Z_4625-burst.csv,self,none,TL-01,yes
+EV-06,SOC-001,2026-12-04T00:00Z,xml,Raw XML of one 4625 event,evidence/exports/SOC-001_EV-06_2026-12-04T0000Z_4625-sample.xml,self,none,TL-01,yes
+EV-07,SOC-001,2026-12-04T00:00Z,json,Wazuh alert JSON for one matched event,evidence/exports/SOC-001_EV-07_2026-12-04T0000Z_wazuh-alert.json,self,wazuh-rule-<id>,TL-02,yes
+EV-08,SOC-001,2026-12-04T00:00Z,log,Source-side smbclient output from ATTACK-01,evidence/logs/SOC-001_EV-08_2026-12-04T0000Z_attack-01-smbclient-output.txt,self,none,TL-00,yes
