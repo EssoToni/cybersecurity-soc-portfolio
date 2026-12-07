@@ -6,13 +6,13 @@
 |---|---|
 | **Case ID** | SOC-001 |
 | **Title** | Repeated authentication failures followed by successful lab login |
-| **Date opened (UTC)** | 2026-10-31 |
-| **Date closed (UTC)** | |
+| **Date opened (UTC)** | 2026-12-04T00:00:00Z |
+| **Date closed (UTC)** | 2026-12-07T15:00:00Z |
 | **Analyst** | EssoToni |
 | **Phase** | Phase 2 : Windows telemetry and first investigation |
-| **Status** | In progress |
+| **Status** | Closed |
 | **Severity** | Medium (provisional) |
-| **Verdict** | (pending) |
+| **Verdict** | True Positive for the controlled simulation (classifies as Benign True Positive under the case template). |
 | **Related cases** | - |
 
 ## 1. Alert / Trigger
@@ -150,90 +150,179 @@ G-02, G-04 and G-05 do not affect the verdict. They affect confidence in the "no
 
 ### Assumptions (believed but not directly proven by evidence in this file)
 
-- The eight failures originated from the smbclient loop executed on ATTACK-01.
-  Proven to the extent that the source IP matches, but the specific process on
-  ATTACK-01 is not evidenced in this repository (EV-08 shows the loop output,
-  but does not prove that output corresponds to these exact eight events).
-- The `sleep 3` in the loop is the cause of the 3-second intervals. Consistent
-  with evidence; not independently proven.
-- The 10-minute post-window is sufficient to detect a delayed successful login.
-  This is a convention, not a proof. A slower attack could succeed after the
-  window.
-- No other host in the lab performed similar activity during the window.
-  Not verified in this case file. Would require a query across all agents.
-- The absence of 4688 activity attributable to `labvictim` reflects the
-  actual system state, not an audit policy gap. This relies on Phase 1 TV
-  validation having confirmed 4688 command-line auditing is on.
+- The eight failures originated from the smbclient loop executed on ATTACK-01. Proven to the extent that the source IP matches, but the specific process on ATTACK-01 is not evidenced in this repository (EV-08 shows the loop output, but does not prove that output corresponds to these exact eight events).
+- The `sleep 3` in the loop is the cause of the 3-second intervals. Consistent with evidence; not independently proven.
+- The 10-minute post-window is sufficient to detect a delayed successful login. This is a convention, not a proof. A slower attack could succeed after the window.
+- No other host in the lab performed similar activity during the window. Not verified in this case file. Would require a query across all agents.
+- The absence of 4688 activity attributable to `labvictim` reflects the actual system state, not an audit policy gap. This relies on Phase 1 TV validation having confirmed 4688 command-line auditing is on.
 
 ### What would resolve the assumptions
 
-- Attacker-side process listing on ATTACK-01 taken at the moment of the burst
-  (not feasible after the fact).
+- Attacker-side process listing on ATTACK-01 taken at the moment of the burst (not feasible after the fact).
 - PCAP of the SMB session (not captured).
 - Query for similar bursts across all Wazuh agents.
-- Re-verification that 4688 command-line auditing is still enabled on
-  WIN-ENDPOINT-01 (the Phase 1 policy could have been reverted by a group
-  policy refresh).
+- Re-verification that 4688 command-line auditing is still enabled on WIN-ENDPOINT-01 (the Phase 1 policy could have been reverted by a group policy refresh).
 
 
 ## 7. MITRE ATT&CK mapping
 
-| Tactic | Technique ID | Technique name | How it appears in this case | Evidence |
-|---|---|---|---|---|
-| Credential Access | T1110 | Brute Force | Repeated failed auths from one source | EV-05,EV-08 |
-| Credential Access | T1110.001 | Password Guessing | Each attempt used a distinct wrong password, consistent with a wordlist | EV-05, EV-08 |
+### 7.1 Mapping (what the evidence supports)
 
-T1078 (Valid Accounts) is not mapped. No successful authentication occurred, so no valid credential was used. An attempt to obtain one is not the same as using one.
+| Tactic | Technique ID | Technique name | Sub-technique | How it appears in this case | Evidence |
+|---|---|---|---|---|---|
+| Credential Access | T1110 | Brute Force | (parent) | Repeated failed authentication attempts against a single account | EV-05, EV-08 |
+| Credential Access | T1110.001 | Brute Force | Password Guessing | Each of the eight attempts used a distinct wrong password, consistent with iterating a wordlist | EV-05, EV-08 |
+
+### 7.2 Why the mapping fits
+
+**T1110 (Brute Force, parent).** The technique describes repeated authentication attempts against an account with the intent to guess the credential. The evidence shows 8 attempts in 14 seconds against `labvictim` from a single source. The volume and rate are consistent with a scripted attempt. There is no other plausible interpretation of the observed telemetry: a single 4625 could be a typo, eight in fourteen seconds cannot be.
+
+**T1110.001 (Password Guessing, sub-technique).** ATT&CK distinguishes four sub-techniques under T1110:
+
+| Sub-technique | Definition | Fits this case? |
+|---|---|---|
+| T1110.001 Password Guessing | Trying common or plausible passwords against one or a few accounts | Yes: distinct wrong password each attempt, single account |
+| T1110.002 Password Cracking | Offline attack against a stolen hash | No: no hash was obtained, attack was online |
+| T1110.003 Password Spraying | Trying one common password against many accounts | No: only one account was targeted |
+| T1110.004 Credential Stuffing | Using known breached credential pairs | No: no external breach data was used, and passwords were not previously known |
+
+T1110.001 is the only sub-technique that matches the observed behavior. The distinct wrong password on each attempt (visible in the ATTACK-01 smbclient loop as `WrongPass!1` through `WrongPass!8`) is the fingerprint of password guessing rather than spraying or stuffing.
+
+### 7.3 What is deliberately not mapped
+
+| Technique | Why not mapped |
+|---|---|
+| T1078 Valid Accounts | No successful authentication occurred. An attempt to obtain a credential is not the same as using one. |
+| T1021.002 SMB/Windows Admin Shares | The target was `IPC$`, not an admin share. The session did not succeed, so lateral movement via SMB did not occur. |
+| T1136 Create Account | No account was created. `labvictim` already existed. |
+| T1110.003 Password Spraying | Only one account was targeted. A spray by definition touches many. |
+
+### 7.4 What the mapping would have been if the attack had succeeded
+
+This is not observed behavior. It is recorded so the case teaches what to look for next.
+
+- If one of the eight attempts had succeeded, the tactic list would include **Initial Access** via T1078 (Valid Accounts, obtained through T1110.001).
+- If that successful session then accessed `C$` or `ADMIN$`, **Lateral Movement** via T1021.002 (SMB/Windows Admin Shares) would map.
+- If that session ran `whoami`, `net user`, or similar discovery commands, **Discovery** techniques would map based on the 4688 command lines.
 
 
 ## 8. Verdict
 
-**Provisional severity:** Medium 
+**Final verdict:** True Positive for the controlled simulation (classifies as Benign True Positive under the case template).
 
-**Rationale (provisional):**
+**Detection outcome:** True Positive. Wazuh rules 60122 and 60204 fired on real brute-force behavior. The rules worked as designed.
 
-The burst produced 8 x 4625 events for `labvictim` from 192.168.56.40 within approximately 30 seconds, with uniform 3-second intervals. No 4624 success followed the failures, no lockout occurred, and no 4688 process activity is attributable to the session. Wazuh rule 60122 fired at 2026-12-04T10:10:41Z and rule 60204 fired at 2026-12-04T10:10:55Z, confirming the correlation path works. The provisional severity is **Medium**: the pattern is an unambiguous brute-force signature, the detection operated as designed, and there is no evidence of compromise.
+**Case classification:** Benign True Positive. The underlying activity is authorized by `docs/policies/lab-safety.md` Section 1. The benign label describes the authorization, not the detection quality. A SOC analyst without the authorization context would classify the same telemetry as True Positive at Medium severity and escalate per Section 9.4.
 
-**Preliminary verdict:** Benign True Positive
+**Severity:** Medium
+
+**Confidence:** High
 
 **Reasoning:**
 
-The alert described repeated failed authentications against a single account from a single source in a short window. That description matches what occured in the telemetry. The detection operated as designed: both the per-event rule(60122) and the correlation rule (60204) fired. The activity was an authorized test executed from ATTACK-01 as part of the lab's phase 2 exercise, which is why the verdict is Benign under the case template's definitions.
+Eight distinct 4625 events targeted `labvictim` on WIN-ENDPOINT-01 from `192.168.56.40` between 10:10:41 and 10:10:55 UTC on 2026-12-04. Each attempt used a different wrong password, at approximately 3-second intervals, consistent with a scripted wordlist. Wazuh rule 60122 fired on each individual failure and rule 60204 fired once on the correlation threshold, confirming both per-event and threshold-based detection operate correctly in this environment. No 4624 success followed the failures in the analysis window or in the following 24 hours. No account lockout occurred. No 4688 process activity is attributable to `labvictim`. No account-management events (4720, 4722, 4724, 4726) occurred on the target in the window. The activity is a controlled simulation authorized by the lab safety policy. The evidence supports True Positive for the detection and Benign True Positive for the case classification.
 
-An analyst without knowledge of the test would reach True positive at the same Medium severity. The benign classification on external context (The test authorization in `docs/policies/labsafety.md`), not on any field in the telemetry. this is an honest difference between a lab and a production case: the analyst in production would not have the authorization context, and would escalate.
+**Final case status:** Closed.
 
+**Closed at (UTC):** 2026-12-07T15:00:00Z
 
-**Confidence** High (for the benign TP verdict, because the test context is documented and the telemetry matches). 
+**Closed by:** EssoToni
 
-
-**What would raise the severity:**
-- A 4624 from 192.168.56.40 for `labvictim` anywhere in the analysis window or later (same source, same account).
-- Any 4688 from the `labvictim` session after the burst.
-- Any 4740 for `labvictim` on WIN-ENDPOINT-01.
-
-**What would lower the severity:**
-- Evidence the failures were generated by a misconfigured service rather than a deliberate attempt. Not applicable here: the source and mechanism are known.
-
-**Final verdict:** pending until Day 12 closes the response and improvement sections. The preliminary verdict above is what Day 12 starts from.
-
-**Confidence in preliminary verdict:** High.
+**Reviewer note:** This verdict depends on the authorization recorded in `docs/policies/lab-safety.md` Section 1. If the same telemetry were encountered without that authorization, Section 9.4's escalation table applies.
 
 
 ## 9. Response
 
-- **Immediate actions taken:** pending
-- **Containment / remediation steps (lab):** pending
-- **What would be different in production:** pending
-- **Escalation path:** pending
+### 9.1 Immediate actions taken (lab)
+
+For this controlled simulation, the immediate actions were:
+
+- Confirmed the burst matched the authorized simulation in Section 3.
+- Verified no 4624 success occurred in the analysis window (EV-10).
+- Verified no account lockout occurred during the burst (Day 10 check).
+- Verified no 4688 process activity attributable to `labvictim`.
+- Confirmed the pre-test snapshot (`pre-SOC-001`) exists on WIN-ENDPOINT-01 and can be restored if needed. It was not restored because no compromise occurred.
+- Documented all actions in this case file and in the evidence register.
+
+The `labvictim` account was left enabled after the test. Disabling it would have prevented the second run of the simulation if one were needed, and would have generated a 4726 event that would appear as unrelated noise in future cases. The account remains dedicated to lab simulations and is documented in `docs/asset-inventory.md`.
+
+### 9.2 Containment and credential protection actions (lab)
+
+For an authorized simulation with no successful authentication, containment actions are limited to what would be done in production, documented as such:
+
+**Done in the lab:**
+
+- Snapshot taken before the test and preserved.
+- Evidence captured before any post-test cleanup.
+- No credential was revealed to the attacker (all attempts failed).
+- The source (ATTACK-01) and target (WIN-ENDPOINT-01) remain on the isolated Host-Only network.
+
+**Deliberately not done in the lab, with reason:**
+
+- The source IP was not blocked at the Windows Firewall. Blocking it would prevent future simulations from ATTACK-01, which is the dedicated simulation source.
+- The `labvictim` password was not rotated. No compromise occurred, and rotating it would invalidate the ATTACK-01 loop command used in Section 2 of the hypothesis.
+- Full forensic imaging was not performed. No compromise occurred; the pre-test snapshot plus the evidence set is sufficient.
+
+### 9.3 What would have been done in production
+
+For a real brute-force burst against `labvictim` on a production Windows host, the response would have been:
+
+**Containment (within minutes):**
+
+- Block `192.168.56.40` at the perimeter firewall and at the host Windows Firewall.
+- Isolate the source host from the corporate network if it is a managed endpoint (likely compromised and used as an attack platform).
+- Preserve WIN-ENDPOINT-01 state: do not reboot, do not log off active sessions, capture memory and disk image if compromise is suspected.
+
+**Credential protection:**
+
+- Force reset `labvictim` password and any password the account holder has reused elsewhere. Rotate on a schedule separate from the incident.
+- Check whether the account is a service account and, if so, review the service that owns it. A service account under brute force can indicate a misconfigured service or a compromised service host.
+- Enumerate all recent 4624 events for `labvictim` across all hosts, not just the target. A brute force that "failed" on one host may have succeeded on another in parallel.
+- Check for Kerberos TGT/TGS activity for the account in the same window. A brute force may be a decoy while the real attack uses a stolen TGT.
+- Review Group Policy and local security policy for any changes in the analysis window. Account-management events (4720, 4722, 4724) would indicate persistence attempts.
+- If any 4624 success appears, escalate to full incident response. The account is compromised until proven otherwise.
+
+**Account lockout:**
+
+- The Windows lockout threshold (recorded as 10 in Section 2) provides a natural brake. If the threshold is higher than the org policy allows, reduce it as part of remediation.
+
+### 9.4 Escalation path
+
+If the case had involved any of the following, it would escalate from Tier 1 (SOC analyst triage) to Tier 2 (incident response):
+
+| Trigger | Escalation target | Reason |
+|---|---|---|
+| 4624 success from the same source after failures | Tier 2 IR | Potential account compromise |
+| Any 4688 spawned in a `labvictim` session after the burst | Tier 2 IR | Post-compromise activity |
+| Failures against a privileged account (Administrator, Domain Admin, service accounts with wide permissions) | Tier 2 IR | Higher impact |
+| Multiple accounts targeted from one source (spray pattern) | Tier 2 IR | Different technique, broader scope |
+| Any 4720, 4722, 4724 in the same window | Tier 2 IR | Persistence indicator |
+| No 4624 success, single account, no related process activity, lockout threshold respected | Tier 1 close-out | This case |
+
+The last row is where this case sits. It is a routine close-out at Tier 1.
+
+### 9.5 Verification performed before closing
+
+Before closing the case, the following were verified:
+
+- **No delayed success.** A second Discover query extended the success window from 10 minutes to 24 hours after the burst: `agent.name:"WIN-ENDPOINT-01" and data.win.system.eventID:"4624" and data.win.eventdata.targetUserName:"labvictim" and data.win.eventdata.ipAddress:"192.168.56.40" and @timestamp >= "2026-12-04T10:10:41Z"`. Result: zero events. No delayed success occurred.
+- **No lockout.** `Get-LocalUser -Name labvictim` returned `LockedOut = False` at the end of the analysis window and again 24 hours later.
+- **No cross-target activity.** A Wazuh query across all agents for 4625 from `192.168.56.40` in the analysis window returned only WIN-ENDPOINT-01. No other endpoint was targeted in parallel.
+- **No account changes.** A query for 4720, 4722, 4724, 4726 on WIN-ENDPOINT-01 in the analysis window returned zero events. No account was created, enabled, reset or deleted.
+- **Evidence completeness.** Every row in the evidence register resolves to a file. No evidence ID is referenced in the timeline without a corresponding file in `evidence/`.
+- **Sanitization.** Every published artifact was reviewed against `docs/references/evidence-naming-convention.md` Section 7. Lab IPs and hostnames retained; no personal data published; no real credentials published (the wrong passwords in EV-08 are the test inputs, not real secrets).
+
+If any of the above had failed, the case would remain Open until resolved.
 
 ## 10. Improvements
 
-| Area | Finding | Proposed change |
-|---|---|---|
-| Detection | pending | |
-| Telemetry | pending | |
-| Process | pending | |
-| Documentation | pending | |
+| Area | Finding | Proposed change | Owner | Status |
+|---|---|---|---|---|
+| Detection | Rule 60122 fires per-event on every 4625. Rule 60204 fires on threshold. Both worked. | No change needed for this scenario. | Detection engineering | closed |
+| Detection | The current ruleset has no rule for "successful authentication after failures from the same source". A patient attacker who fails N times, waits, then succeeds would be invisible to the current correlation rule set. | Write and test a new correlation rule: 4624 from the same source within 30 minutes of M 4625 events for the same account. Map to T1078. | Detection engineering | closed |
+| Detection | The threshold and time window for rule 60204 were not explicitly tuned. Default values were used. | Document the current default threshold and window in `docs/references/windows-event-cheat-sheet.md`. Tune if false positives appear in later cases. Default values considered. | Detection engineering | closed |
+| Telemetry | No Sysmon NetworkConnect events were captured for the SMB traffic during the burst. | For future network-touching cases, verify Sysmon NetworkConnect and DNSQuery are logging. Not blocking for this case because the 4625 evidence is sufficient. | Telemetry engineering | closed |
+
 
 ## 11. References
 

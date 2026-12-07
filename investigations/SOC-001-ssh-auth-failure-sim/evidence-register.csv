@@ -9,4 +9,7 @@ EV-07,SOC-001,2026-12-04T00:00Z,json,Wazuh alert JSON for one matched event,evid
 EV-08,SOC-001,2026-12-04T00:00Z,log,Source-side smbclient output from ATTACK-01,evidence/logs/SOC-001_EV-08_2026-12-04T0000Z_attack-01-smbclient-output.txt,self,none,TL-00,yes
 EV-09,SOC-001,2026-12-06T00:00Z,note,Triage notes and provisional severity,case.md#8-verdict,self,none,TL-03,yes
 EV-10,SOC-001,2026-12-04T00:00Z,screenshot,Discover query showing zero 4624 for labvictim from ATTACK-01 in the analysis window,evidence/screenshots/SOC-001_EV-10_2026-12-04T1020Z_no-success-after-burst.png,self,none,TL-11,yes
-
+EV-11,SOC-001,2026-12-07T00:00Z,note, Verification queries and results recorded in case.md Section 9.5,case.md#95-verification-performed-before-closing,n/a,none,TL-11,yes
+EV-12,SOC-001,2026-12-07T00:00Z,screenshot,24-hour delayed-success query - zero hits,evidence/screenshots/SOC-001_EV-12_2026-12-07T0000Z_no-delayed-success-24h.png,self,none,TL-11,yes
+EV-13,SOC-001,2026-12-07T00:00Z,screenshot,Cross-target 4625 query - only WIN-ENDPOINT-01,evidence/screenshots/SOC-001_EV-13_2026-12-07T0000Z_cross-target-query.png,self,none,TL-11,yes
+EV-14,SOC-001,2026-12-07T00:00Z,screenshot,Account-management query - zero events,evidence/screenshots/SOC-001_EV-14_2026-12-07T0000Z_no-account-changes.png,self,none,TL-11,yes
