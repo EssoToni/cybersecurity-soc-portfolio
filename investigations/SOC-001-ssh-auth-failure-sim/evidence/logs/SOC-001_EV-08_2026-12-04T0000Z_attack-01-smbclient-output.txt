@@ -14,3 +14,13 @@ session setup failed: NT_STATUS_LOGON_FAILURE
 session setup failed: NT_STATUS_LOGON_FAILURE
 === Attempt 8 at 2026-12-04T10:10:55Z ===
 session setup failed: NT_STATUS_LOGON_FAILURE
+
+Note: The above output is the result of the following attack script. These attempts with different passwords stand as a proof of password guessing.
+```
+for i in $(seq 1 8); do
+  TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  echo "=== Attempt $i at $TS ==="
+  smbclient -U "labvictim%WrongPass!$i" //192.168.56.30/IPC$ -c 'exit' 2>&1 | head -3
+  sleep 3
+done | tee ~/soc-001-raw-2026-11-24/attack-01-smbclient-output.txt 
+```
