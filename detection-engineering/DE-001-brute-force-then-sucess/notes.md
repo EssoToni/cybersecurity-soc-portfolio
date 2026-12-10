@@ -2,7 +2,7 @@
 
 ## Deployment verification
 
-- Rule 60106 exists on SIEM-01? yes but not fired recently we focused on "authentication_success" grou instead, date checked: 2026-12-09
+- Rule 60106 exists on SIEM-01? yes, date checked: 2026-12-09
 - Rule groupe "authentication_success" exists on SIEM-01? yes, date checked: 2026-12-09
 - Rule 100010 loads without error? yes, date checked: 2026-12-09
 - Correlation fields match the decoder output? yes, field names: win.eventdata.targetUserName and win.eventdata.ipAddress
@@ -20,7 +20,7 @@
 
 | Date | Change | Reason |
 |---|---|---|
-| 2026-12-07 | Initial version, level 12, frequence 2 timeframe 1800 | Derived from SOC-001 improvements row 2 |
+| 2026-12-07 | Initial version, level 12, frequency 2 timeframe 1800 | Derived from SOC-001 improvements row 2 |
 
 ## Known limitations
 
