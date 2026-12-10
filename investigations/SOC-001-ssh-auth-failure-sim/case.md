@@ -319,9 +319,9 @@ If any of the above had failed, the case would remain Open until resolved.
 | Area | Finding | Proposed change | Owner | Status |
 |---|---|---|---|---|
 | Detection | Rule 60122 fires per-event on every 4625. Rule 60204 fires on threshold. Both worked. | No change needed for this scenario. | Detection engineering | closed |
-| Detection | The current ruleset has no rule for "successful authentication after failures from the same source". A patient attacker who fails N times, waits, then succeeds would be invisible to the current correlation rule set. | Write and test a new correlation rule: 4624 from the same source within 30 minutes of M 4625 events for the same account. Map to T1078. | Detection engineering | closed |
-| Detection | The threshold and time window for rule 60204 were not explicitly tuned. Default values were used. | Document the current default threshold and window in `docs/references/windows-event-cheat-sheet.md`. Tune if false positives appear in later cases. Default values considered. | Detection engineering | closed |
-| Telemetry | No Sysmon NetworkConnect events were captured for the SMB traffic during the burst. | For future network-touching cases, verify Sysmon NetworkConnect and DNSQuery are logging. Not blocking for this case because the 4625 evidence is sufficient. | Telemetry engineering | closed |
+| Detection | No rule existed for "successful auth after failures". | Wrote and tested rule 100010 in `detection-engineering/DE-001-brute-force-then-success/`. See DE-001 README. | Detection engineering | closed (DE-001) |
+| Detection | Threshold and window for rule 60204 were not documented. | Documented in `docs/references/windows-event-cheat-sheet.md` Section 5. | Detection engineering | closed |
+| Telemetry | No Sysmon NetworkConnect events were captured for the SMB traffic during the burst. | For future network-touching cases, verify Sysmon NetworkConnect and DNSQuery are logging. Not blocking for this case because the 4625 evidence is sufficient. | Telemetry engineering | Planned |
 
 
 ## 11. References

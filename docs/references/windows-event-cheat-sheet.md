@@ -66,11 +66,20 @@
 | **4720** followed by **4732** (group add) | *Is this account-creation-then-promotion persistence?* | Who created it, what group, whether the creator was authorized |
 | **4740** for a service account | *Is a service failing, or is this a brute-force side effect?* | 4625 count, source addresses, whether the service is still healthy |
 
-## 5. What these events do **not** prove
+###  What these events do **not** prove
 
 - 4624 does not prove the account owner was present.
 - 4625 does not prove an attack occurred.
 - 4688 does not prove malware ran.
 - 4720 does not prove malice — it proves an account was created.
+
+## 5. Wazuh correlation rules in use
+
+| Rule | Purpose | Threshold | Window | Notes |
+|---|---|---|---|---|
+| 60122 | Multiple Windows logon failures | (Wazuh default: 1 - no frequency ) | (Wazuh default: no timeframe) | Per-event 4625 failure aggregation |
+| 60204 | Multiple Windows Logon Failures | (Wazuh default: >=8) | (Wazuh default: 4 min ) | Alternative correlation rule for failures |
+| 100010 | Successful brute force (auth success after failures) | >=1 60122 in window | 30 min | Custom rule, see `detection-engineering/DE-001-brute-force-then-success/` |
+
 
 **Context is the analyst's job.** Event IDs are the starting point, not the conclusion.
