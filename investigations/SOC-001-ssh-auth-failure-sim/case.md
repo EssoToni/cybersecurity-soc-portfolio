@@ -1,5 +1,16 @@
 # SOC-001 : Repeated Authentication Failures Followed by a Successful Lab Login
 
+## Executive Summary
+
+On 2026-12-04, Wazuh rule 60204 fired on WIN-ENDPOINT-01 for multiple failed SMB authentications against `labvictim` from `192.168.56.40`. The burst consisted of 8 attempts in 14 seconds at uniform 3-second intervals, consistent with a scripted brute-force. The activity originated from ATTACK-01 as an authorized Phase 2 simulation (see `docs/policies/lab-safety.md` Section 1).
+
+The investigation confirmed no successful authentication followed the failures in the analysis window or in the following 24 hours. No account lockout occurred. No process activity (4688), account-management events (4720, 4722, 4724, 4726), or cross-target activity were observed. Detection operated as designed: Wazuh rules 60122 and 60204 fired correctly on the burst.
+
+Final verdict: True Positive for the controlled simulation, classifying as Benign True Positive under the case template. Severity: Medium.
+
+The case produced one reusable outcome: detection rule 100010 (`detection-engineering/DE-001-brute-force-then-success/`) correlates a Windows 4624 success that follows multiple 4625 failures for the same account from the same source within 30 minutes. SOC-001 tested the failure side; DE-001 covers the outcome side, which the existing ruleset did not.
+
+
 ## Metadata
 
 | Field | Value |
@@ -11,8 +22,8 @@
 | **Analyst** | EssoToni |
 | **Phase** | Phase 2 : Windows telemetry and first investigation |
 | **Status** | Closed |
-| **Severity** | Medium (provisional) |
-| **Verdict** | True Positive for the controlled simulation (classifies as Benign True Positive under the case template). |
+| **Severity** | Medium |
+| **Verdict** | True Positive (Benign True Positive under case template). See Section 8. |
 | **Related cases** | - |
 
 ## 1. Alert / Trigger
