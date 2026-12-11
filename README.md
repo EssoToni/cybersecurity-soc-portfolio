@@ -61,7 +61,7 @@ Reusable detection rules are tracked under `detection-engineering/` using the `D
 
 | ID | Title | MITRE ATT&CK | Status |
 |---|---|---|---|
-| [DE-001](detection-engineering/DE-001-brute-force-then-success/README.md) | Successful brute force (auth success after failures) | T1110, T1110.001, T1078 | Deployed, tested (5 test cases) |
+| [DE-001](detection-engineering/DE-001-brute-force-then-success/) | Successful brute force (auth success after failures) | T1110, T1110.001, T1078 | Deployed, tested (5 test cases) |
 
 Later phases will produce additional cases in the areas of brute force, suspicious PowerShell, network port scan, suspicious process execution, phishing, vulnerability assessment, threat hunting and SOC automation. They will be added as work is completed, not before.
 
