@@ -1,8 +1,6 @@
 # LinkedIn Post 01 (draft)
 
 Status: draft
-Target: Week 01 public signal
-Length target: under 1300 characters
 
 ---
 
