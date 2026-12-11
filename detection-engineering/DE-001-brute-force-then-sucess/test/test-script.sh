@@ -4,12 +4,15 @@
 # Usage: ./test-script.sh TC-01
 #        ./test-script.sh TC-02
 
+# Requires LAB_PASSWORD environment variable to be set.
+# Example: LAB_PASSWORD='<lab-password>' ./test-script.sh TC-01
+
 set -euo pipefail
 
 TARGET="192.168.56.30"
 USER="labvictim"
 BAD_PREFIX="WrongPass"
-GOOD_PASS="LabOnly!2026"
+GOOD_PASS="${LAB_PASSWORD:?LAB_PASSWORD environment variable must be set}"
 FAILURES="${FAILURES:-8}"
 LOG_DIR="${LOG_DIR:-/tmp/de-001-evidence}"
 SCENARIO="${1:-TC-01}"

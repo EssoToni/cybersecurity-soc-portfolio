@@ -11,7 +11,8 @@ either component alone.
 - SIEM-01 healthy (Wazuh manager, indexer, dashboard running).
 - WIN-ENDPOINT-01 agent Active.
 - ATTACK-01 reachable on 192.168.56.40.
-- `labvictim` account exists on WIN-ENDPOINT-01 with password `LabOnly!2026`.
+- - `labvictim` account exists on WIN-ENDPOINT-01 with the lab password
+  (stored outside the repository).
 - Windows lockout threshold at 10 or higher (`net accounts`).
 - Rule 100010 deployed to `/var/ossec/etc/rules/local_rules.xml` on SIEM-01.
 - Wazuh manager restarted after deploy.
