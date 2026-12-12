@@ -19,6 +19,18 @@ Derived from SOC-001 (see `investigations/SOC-001-ssh-auth-failure-sim/case.md`)
 | Minimum failures | governed by the parent rule 60122 threshold |
 | MITRE ATT&CK | T1110, T1110.001 (attack), T1078 (outcome) |
 
+
+## Design decisions
+
+Three choices in the final rule differ from the initial draft and are worth explaining:
+
+1. **`if_group` `authentication_success`, not `if_sid` 60106.** Rule 60106 (Windows logon success) is present on Wazuh 4.14.9 but does not fire on its own, because its children (60118, 92651, ...) resolve the 4624 event first. Matching on the shared group covers every 4624 success rule without listing each child id and without depending on a shadowed parent.
+
+2. **Explicit `<same_field>` instead of `<same_user>` / `<same_source_ip>`.** The shorthand fields do not populate on Windows EventChannel data, so correlation would fail silently. Explicit JSON paths work.
+
+3. **Negate filter on `win.eventdata.ipAddress`.** Console logons and loopback auth have source IPs of `-`, `127.0.0.1`, `::1` or `::ffff:127.0.0.1`. Without the filter, a legitimate console logon following any prior 60122 would fire a false positive.
+
+
 ## What this detection does not cover
 
 - Linux SSH brute force. Planned as DE-002 (see `../README.md` once it exists).
