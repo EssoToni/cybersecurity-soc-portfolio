@@ -1,0 +1,197 @@
+# ============================================================================
+# DE-001 Sigma Rule: Successful Authentication After Multiple Failed Logons
+# ============================================================================
+#
+# This file contains four Sigma rules expressed as four YAML documents
+# separated by "---". They work together to express the DE-001 detection:
+#
+#   1. Failed Network or Remote Desktop Authentication (failed_auth)
+#   2. Multiple Failed Windows Network Logons (many_failed_logons)
+#      -> fires when failed_auth occurs >=2 times in 30 minutes
+#   3. Windows Successful Network or Remote Desktop Authentication (successful_auth)
+#   4. Successful Authentication After Multiple Failed Logons (top-level)
+#      -> fires when many_failed_logons is followed by successful_auth
+#         for the same TargetUserName and IpAddress within 30 minutes
+#
+# Why four documents:
+#
+#   Sigma's base spec is single-event. A correlation rule references other
+#   rules by their `name:` field. The top-level rule correlates two
+#   conditions (many_failed_logons, successful_auth). Since one of those
+#   conditions (many_failed_logons) is itself a correlation (event_count
+#   over failed_auth), the rule set needs four documents in total.
+#
+#   This is the correct portable expression of DE-001. A SIEM with native
+#   Sigma correlation support (Splunk SPL2, Elastic, Sentinel) can compile
+#   this directly. Wazuh's pySigma backend does not support correlation
+#   yet, so the Wazuh implementation of the same logic is rule 100010 in
+#   ../rule/100010-brute-force-then-success.xml. The two rules express the
+#   same intent in two formats.
+#
+# If your Sigma tooling only supports single-event rules, the top-level
+# rule and the many_failed_logons rule will be skipped with a warning.
+# The two event rules (failed_auth, successful_auth) still validate and
+# can be used as building blocks. Correlation must then be implemented
+# in the target SIEM's native query language.
+#
+# ============================================================================
+
+title: Successful Authentication After Multiple Failed Logons
+id: 8a4b3c2d-1e0f-4a5b-9c8d-7e6f5a4b3c2d
+status: experimental
+description: |
+  Detects a successful Windows network or Remote Desktop authentication
+  preceded by at least two failed authentication attempts for the same
+  account and source IP.
+
+  This pattern may indicate successful password guessing or brute-force
+  activity. It is the Sigma representation of Wazuh detection DE-001
+  (rule 100010).
+
+references:
+  - https://github.com/SigmaHQ/sigma-specification
+  - https://attack.mitre.org/techniques/T1110/001/
+  - https://attack.mitre.org/techniques/T1078/
+
+author: EssoToni
+date: 2026-12-20
+modified: 2026-12-20
+
+tags:
+  - attack.credential-access
+  - attack.t1110
+  - attack.t1110.001
+  - attack.initial-access
+  - attack.t1078
+
+# Top-level correlation rule:
+#   - temporal_ordered means many_failed_logons must occur before successful_auth
+#   - group-by restricts correlation to the same user and source IP
+#   - timespan 30m is the DE-001 window (matches Wazuh timeframe="1800")
+#   - the gte counts come from each referenced rule's own condition, not from here
+correlation:
+  type: temporal_ordered
+  rules:
+    - many_failed_logons
+    - successful_auth
+  group-by:
+    - TargetUserName
+    - IpAddress
+  timespan: 30m
+
+# Known false positives. These match the DE-001 notes.md exactly:
+#   - user typos, service account retries, scanners, machine account rotation.
+# Machine account false positives (ending in '$') are NOT excluded here,
+# matching the Wazuh rule 100010. A future tuning item (noted in DE-001
+# review.md) is to add a negate filter for '$'-suffixed accounts.
+falsepositives:
+  - Users who mistype their passwords multiple times before successfully logging in.
+  - Service accounts retrying with stale or cached credentials.
+  - Automated vulnerability scanners that initially use invalid credentials before authenticating with a valid service account.
+  - Machine account authentication following machine-password rotation.
+
+# Wazuh 100010 uses level="12". Sigma uses qualitative levels. "high" is
+# the closest equivalent. See mapping-notes.md for the conversion rationale.
+level: high
+
+# ============================================================================
+# Named rule 1: multiple_failed_logons (intermediate correlation)
+# ============================================================================
+# Counts occurrences of failed_auth for the same user+source within 30 min.
+# Fires when the count reaches 2. This is the "there were multiple failures"
+# half of DE-001. The Wazuh equivalent is rule 60122 (multiple logon
+# failures), referenced from rule 100010 via if_matched_sid.
+# ============================================================================
+---
+title: Multiple Failed Windows Network Logons
+id: 0324604c-50e4-45f9-a77c-2c7c6bbb05a8
+name: many_failed_logons
+
+correlation:
+  type: event_count
+  rules:
+    - failed_auth
+  group-by:
+    - TargetUserName
+    - IpAddress
+  timespan: 30m
+  condition:
+    gte: 2
+
+# ============================================================================
+# Named rule 2: failed_auth (base event rule)
+# ============================================================================
+# Matches Windows Event ID 4625 (failed logon) from a non-local source.
+# LogonType 3 (Network) and 10 (RemoteInteractive) are the two logon types
+# a remote brute-force produces. The Wazuh rule does not restrict LogonType
+# (the IpAddress negate filter alone excludes local logons); this Sigma
+# rule adds LogonType explicitly to make the intent readable.
+#
+# The negate list has the same five values as the Wazuh regex
+# ^(?:-|127\.0\.0\.1|::1|::ffff:127\.0\.0\.1)?$ :
+#   '-'                  - no source IP logged (console logon)
+#   '127.0.0.1'          - IPv4 loopback
+#   '::1'                - IPv6 loopback
+#   '::ffff:127.0.0.1'   - IPv4-mapped IPv6 loopback
+# ============================================================================
+---
+title: Windows Failed Network or Remote Desktop Authentication
+id: 336d2e07-07e9-40fc-adf6-b86d1ed09153
+name: failed_auth
+
+logsource:
+  product: windows
+  service: security
+
+detection:
+  selection:
+    EventID: 4625
+    LogonType:
+      - 3
+      - 10
+    IpAddress|exists: true
+
+  filter_source_ip:
+    IpAddress:
+      - '-'
+      - '127.0.0.1'
+      - '::1'
+      - '::ffff:127.0.0.1'
+
+  condition: selection and not filter_source_ip
+
+# ============================================================================
+# Named rule 3: successful_auth (base event rule)
+# ============================================================================
+# Matches Windows Event ID 4624 (successful logon) from a non-local source.
+# Same LogonType and negate filter logic as failed_auth, for symmetry.
+# This is the "success" half of DE-001. The Wazuh equivalent is the
+# if_group: authentication_success clause in rule 100010, which matches
+# every 4624 success rule in the Wazuh ruleset regardless of the child
+# rule ID that fires.
+# ============================================================================
+---
+title: Windows Successful Network or Remote Desktop Authentication
+id: 69e0656f-d4ba-4e1d-a0c7-7377a52b90cd
+name: successful_auth
+
+logsource:
+  product: windows
+  service: security
+
+detection:
+  selection:
+    EventID: 4624
+    LogonType:
+      - 3
+      - 10
+    IpAddress|exists: true
+
+  filter_source_ip:
+    IpAddress:
+      - '-'
+      - '127.0.0.1'
+      - '::1'
+      - '::ffff:127.0.0.1'
+
+  condition: selection and not filter_source_ip
